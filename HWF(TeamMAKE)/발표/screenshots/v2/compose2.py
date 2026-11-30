@@ -104,21 +104,49 @@ build("12", [
     (cut("12_posting_criteria.png", (195, 222, 640, 462)), RX, 140, RW, 150, 3, "평가 기준 · 가중치"),
 ])
 
-# 13: ① 지원자 목록(왼쪽 위) ② 대시보드(왼쪽 아래) ③ 운영 설정(오른쪽)
+# 13 (v3): ① 대시보드(왼쪽 위) → ② 지원자 목록(왼쪽 아래) → ③ 운영 설정(오른쪽). 전체를 보고 한 사람씩 (사용자 2026-11-24)
 LW = 440; RX = LW + 10; RW = 860 - RX
 build("13", [
-    (cut("13_applicants_done.png", (185, 62, 878, 298)), 0, 0, LW, 135, 1, "지원자 목록 · 점수 · 합격 여부"),
-    (cut("13_dashboard.png", (85, 20, 425, 168), pw=433), 0, 145, LW, 145, 2, "대시보드 · 통계"),
+    (cut("13_dashboard.png", (85, 20, 425, 168), pw=433), 0, 0, LW, 140, 1, "대시보드 · 통계"),
+    (cut("13_applicants_done.png", (185, 62, 878, 298)), 0, 150, LW, 140, 2, "지원자 목록 · 점수 · 합격 여부"),
     (cut("13_settings.png", (185, 65, 692, 437)), RX, 0, RW, 290, 3, "운영 설정 · 동시 면접 상한"),
 ])
 
-# 14: ① 서류 평가(왼쪽) ② 리포트(오른쪽 위) ③ 면접 평가 · 질문별 근거(오른쪽 아래)
+# 14 (v3): ② 리포트 아래에 채점 버전 줄(모델·프롬프트·기준표)을 붙인다
 LW = 290; RX = LW + 10; RW = 860 - RX
 doc = hcat(cut("14_report.png", (178, 195, 300, 550)), cut("14_report.png", (430, 195, 668, 550)), gap=0, bg=(255, 255, 255))
 rep = hcat(cut("14_report.png", (170, 1760, 400, 1925)), cut("14_report.png", (163, 2035, 463, 2240)), cut("14_report.png", (473, 2035, 772, 2240)))
+ver = cut("14_report.png", (170, 1650, 775, 1680))
+ver = ver.resize((rep.size[0], int(ver.size[1] * rep.size[0] / ver.size[0])), Image.LANCZOS)
+rep2 = vcat(rep, Image.new("RGB", (rep.size[0], 30), (255, 255, 255)), ver)
 ans = vcat(cut("14_answers.png", (185, 1995, 880, 2035)), cut("14_answers.png", (185, 2185, 880, 2330)))
+
+
+def rubricCard(h):
+    """화면 ③ 옆에 붙이는 논리성 1·3·5점 기준 (evaluation.py ITEM_LEVELS 문장 그대로)."""
+    w = int(h * 1.55)
+    c = Image.new("RGB", (w, h), (255, 255, 255))
+    d = ImageDraw.Draw(c)
+    u = h / 100
+    d.rounded_rectangle((int(2 * u), int(2 * u), w - int(2 * u), h - int(2 * u)), int(5 * u), fill=(239, 246, 255), outline=(191, 219, 254), width=max(2, int(0.6 * u)))
+    fb = ImageFont.truetype(r"C:\Windows\Fonts\malgunbd.ttf", int(8.5 * u))
+    fr = ImageFont.truetype(r"C:\Windows\Fonts\malgun.ttf", int(7.2 * u))
+    x = int(8 * u)
+    d.text((x, int(9 * u)), "논리성 채점 기준", font=fb, fill=(30, 64, 175))
+    rows = [("1점", "주장만 있거나 앞뒤가 맞지 않음"), ("3점", "주장과 근거가 하나씩 이어짐"),
+            ("5점", "주장–근거–결론이 이어지고"), ("", "반대 경우나 예외까지 다룸")]
+    y = int(30 * u)
+    for k, t in rows:
+        if k:
+            d.text((x, y), k, font=fb, fill=(15, 23, 42))
+        d.text((x + int(20 * u), y + int(0.8 * u)), t, font=fr, fill=(51, 65, 85))
+        y += int(15 * u)
+    return c
+
+
+ans = hcat(ans, rubricCard(ans.size[1]), gap=int(ans.size[1] * 0.04), bg=(255, 255, 255))
 build("14", [
     (doc, 0, 0, LW, 290, 1, "서류 평가 · 항목별 근거"),
-    (rep, RX, 0, RW, 140, 2, "리포트 · 항목 점수 · 강점 · 개선점"),
-    (ans, RX, 150, RW, 140, 3, "면접 평가 · 질문별 근거 문장"),
+    (rep2, RX, 0, RW, 150, 2, "리포트 · 항목 점수 · 채점 버전(모델·프롬프트·기준표)"),
+    (ans, RX, 160, RW, 130, 3, "면접 평가 · 질문별 근거 문장 · 채점 기준"),
 ])
