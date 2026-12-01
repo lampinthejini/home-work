@@ -1,0 +1,1421 @@
+                          Mercari   
+
+0. 
+
+   C2C   Mercari  (···· · ) 
+( price )    .  mercari_train.tsv 1,482,535·8 , ·  
+   RMSLE(Root Mean Squared Logarithmic Error). ···· 5   
+   EDAFeature Engineering    ·  
+ . Ridge 5   (RMSLE 0.43~0.47) ,   LightGBM  
+( 0.42388,  0.4291).    Ridge·LightGBM·FM_FTRL( ) 3  leakage-free 2 
+     RMSLE 0.41778.   LightGBM baseline(0.49220)   15.1%  . 
+                 leakage 
+       .
+
+5  RMSLE 0.41778()~0.4560()  (8),      
+    :          (··)  
+  L2 (Ridge) L1(Lasso)  ,        (·
+ ), TF-IDF          (· ). LightGBM
+       Ridge ,         
+    (8.5 7   ).
+
+                          6.    
+
+0.                           6.1    
+                             6.2   --  ·
+1. 
+                          7.  
+   1.1    
+   1.2                       7.1 Ridge alpha 
+   1.3                       7.2 LightGBM 
+   1.4     
+                          8.     
+2.  
+                             8.1      
+   2.1                       8.2    
+   2.2  (price)              8.3    
+                             8.4 ·Feature Engineering 
+3.   (EDA)                   8.5    
+
+   3.1                    9.   
+   3.2    
+   3.3                       9.1  --  ·alpha 
+   3.4                       9.2  -- Ridge/Lasso/LGBM 
+   3.5                       9.3  -- TF-IDF  
+                             9.4  --  
+4.                           9.5  -- FM_FTRL·2-stage 
+
+   4.1                    10.   
+   4.2  /  
+   4.3                       10.1  
+                             10.2    
+5. Feature Engineering
+
+   5.1     
+   5.2  --   
+   5.3  --    
+   5.4  -- product_text 
+   5.5  --   
+   5.6  --  ·vocab 
+1. 
+
+1.1    
+
+         "    ".  ,
+  · ·      ,       
+           .    C2C  
+ Mercari    ,         (Mercari Price Suggestion
+Challenge) . , , ,  ,   ,    ·   
+       , ··       
+ .
+
+1.2    
+
+            · . 
+ RMSLE(Root Mean Squared Logarithmic Error) . RMSLE        
+, 5  2    200  2       .  
+       ,          
+price  log1p      .
+
+1.3   
+
+  , , , ,  5   .       
+(EDA), , ,      · ,     
+     .       ,  · ·
+ ·               · .
+
+1.4     
+
+  mercari_train.tsv ,  1,482,535    8 ( train_id , name , item_condition_id ,
+category_name , brand_name , price , shipping , item_description )  . train_id    
+   ,  , 3 , ,   ,    6,   price
+(  2 ).
+    .      (2),   ··  
+    (3).  ··    (4),   (·
+· )  (5).    Ridge·LightGBM·Lasso·FM_FTRL      ·
+(6),  (7).        · ·   
+(8),     (9),      (10).    5  
+      ,           
+  .
+
+2.  
+
+2.1  
+
+mercari_train.tsv  tab   , pandas.read_csv(sep='\t')   (1,482,535, 8)  
+ . 148          --     
+(dense)      , 5   (sparse matrix)  · 4
+gc.collect() / tocsr()         . 8     -- train_id
+     , price     ,  6( name , item_condition_id ,
+category_name , brand_name , shipping , item_description )   .  6     --
+item_condition_id / shipping      (  ), category_name / brand_name  
+     ( ), name / item_description      (
+ ).  (   )    6        
+       ,   "   "     
+  .       .
+
+                                                                      
+ train_id           int64                                         0          0%
+ name               object     (                                  0          0%
+ item_condition_id  int64    ,  )                                 0          0%
+
+category_name       object   ( ,                            6,327        0.43%
+                              )
+brand_name          object                               632,682        42.68%
+price               float64    (1=                                0          0%
+shipping            int64    ~ 5=,                                0          0%
+                             )
+item_description    object                                        6   0.0004%
+                             (//,
+                             /  ,  
+                             )
+
+                             (
+                             ,  )
+
+                              (,  
+                             )
+
+                               (0=
+                             , 1=, 
+                             )
+
+                              ( ,
+                              )
+
+   category_name (0.43%) item_description ( 0%)   , brand_name  
+42.68% .        ,     (3.2
+null_penalty , 4 'Other_Null' , 5.2  description   )     
+    .
+
+ item_description   (NaN)     0% .    , 
+      "No description yet"    82,489( 5.56%) .   
+      ( isna() )   ,     
+  .      "No description yet"       
+, brand_name / category_name   ( · )        .
+
+ ( item_condition_id , price , shipping )   describe()    .
+
+                             item_condition_id         price ($)     shipping
+count                                    1,482,535     1,482,535     1,482,535
+mean                                            1.91
+std                                             0.90        26.74           0.45
+min                                                 1       38.59           0.50
+25%                                                 1
+50%                                                 2         0.00              0
+75%                                                 3       10.00               0
+max                                                 5       17.00               0
+                                                            29.00               1
+                                                        2,009.00                1
+
+item_condition_id   2()      , shipping   (0)  
+. 5          ,      .
+
+·     .   8, ·      
+    -- brand_name (  4,808) category_name ( 11· 114· 861~871) - 
+   , name · item_description      20,000~200,000 (5.1).
+     55,807~148,976( , 5.1)    0  (sparse) 
+ --  5.3    name / item_description      0.02%/0.05%  
+.  ·         . , (148 )  (~
+ )      Ridge       (8.3), 
+Lasso   0             (
+ 5-factor , 8.3). ,   (LightGBM) -      ,   
+      ( v1v2 , 5.6).  2  "   ·
+   " , 5~8   ·     .
+
+2.2  (price) 
+
+price       10~30  ,       
+  (right-skewed)  . 5     :     
+       ,  RMSLE       
+np.log1p(price)      RMSE   RMSLE    .  
+       ,       log1p(price)     
+expm1       .
+
+3.   (EDA)
+
+3.1      
+
+         . price == 0   874( 0.06%) , 
+ " "       .   2,009 Mercari    
+(2,000)     .     4( ) , 
+              .
+     , price  log1p(price)   item_condition_id , shipping ,   ( name length),
+   ( item_description length)        6  .  
+  ,      · ,      .
+
+          6 
+  6 (price, log1p(price), item_condition_id, shipping, name , item_description )  .
+
+3.2    
+
+ ( category_name , brand_name , item_description )  ,     .
+item_description  category_name   0.0004%, 0.43%    , brand_name   42.68%(632,682
+)          .       ,  
+      .
+      , "··     "   
+( null_penalty )    .    .
+null_penalty ( )              
+                  846,446   57.1%
+0( )              631,706   42.6%
+1                           0.23%
+2                    3,451
+
+ ( brand_name / category_name / item_description )       -- category_name (0.43%)
+item_description (0.0004%)    ,  "1 " brand_name   "2 "   
+    .     (    )     
+   .              
+,            .
+
+           
+
+null_penalty (··  , 0~2)  log1p(price).       
+
+.
+
+      brand_name   .  brand_name    item_description
+          (   4.2  84% 
+   ),    (1,933, 5.4) brand_name   "AND"   
+ . AND          (stopword)    
+,        .    "/    
+  " 4   .
+
+ price == 0   (4.1)      -- ··· 4 874 
+,    826 .  (  /)  ,   ( price > 0 )
+ 5  .
+
+3.3   
+
+category_name  "Men/Tops/T-shirts"  /   // 3   . 5  
+cat_dae ()/ cat_jung ()/ cat_so () 3  ,    11,  114, 
+871   . ( category_name  NaN 6,327) 3    ,   
+      .
+
+ ( cat_dae )          ,    
+     .           
+(       ),           
+.
+            
+(cat_dae)  ()  log1p(price)()    .
+       (    )   . 
+  ,    (          )
+          .
+
+           
+(cat_dae) log1p(price)  .
+      " " " "  .
+
+         // 
+:   . :   ($). :  log1p(price) (   ). :  
+  20   .
+    .  1 Women ( 66 )   1 Men ( $21), Women   
+ 2( $19) .       Sports & Outdoors ( 2 )    
+( 5), "    "  .      "  
+" " "               
+  .      (PINK·Nike·Victoria's Secret·LuLaRoe·Apple ) 3.4  "
+15   "(,   )     --       
+ ,     "  " " "  .
+
+3.4    
+
+   4,808   ,   PINK, Nike, Victoria's Secret  ·  
+ .     15        , 
+  ( ) ( )  .          
+   ,            .  
+          .
+
+         15   
+   15  log1p(price)  .
+   item_condition_id , shipping , name / item_description  , · price     
+   .
+           
+item_condition_id, shipping,  , price/log1p(price)   .
+ log1p(price)       .
+
+                                                        log1p(price) 
+ shipping                                                                            -0.23
+name_len (  )                                                                       +0.05
+desc_len (  )                                                                       +0.03
+ item_condition_id                                                                   -0.00
+
+shipping (  )       ,    
+       .  item_condition_id (  )   0 
+,       .
+
+      .
+
+        shipping/item_condition_id  
+
+:   (0=, 1=)     . :   ( ) 
+     .
+
+shipping  (-0.23)    (   log1p(price)   3.05,    
+2.71).  item_condition_id  1() 4( )   (2.932.882.822.75) 5(
+)   (2.98) --  (non-monotonic)  item_condition_id    
+  0  .         ,   
+"  "        .
+
+        .
+
+        shipping/item_condition_id   
+
+: shipping(0= , 1= ) log1p(price) . : item_condition_id(1=~5=) log1p(price) .
+
+    ( showfliers=False )       .
+
+  shipping=0( )   shipping=1( )    ·
+    , item_condition_id     /    " 
+   "          .
+                 ,
+     ··  ·   ,    
+   .    5(Feature Engineering) ·      
+  , 6.2  LightGBM   shipping     .
+
+3.5 
+
+  148    ,        ·    
+ , 11~871   , 4,808  ,    ·  . 
+         log1p      , brand_name  
+ (42.68%)           .    ·
+·   4( )     ,  ,     
+ .
+
+4.  
+
+4.1   
+
+5    ( mercari_train.tsv , 1,482,535 8) ,        
+    .
+
+    1.    -- price == 0 ( · ) price  2000 (, Mercari     ) 
+         . 0  874, 2000   (~ ) .  price <= 2000   2000
+        ,  4 price < 2000  2000       .
+
+  2. train_id       -- train_id       ,  
+
+         drop_duplicates()  .  train_id   7 ( )    49  
+             ,           .  
+           1,481,60x  5   ( 1,481,603 /  1,481,609 /  1,481,603 /  1,481,603 /
+         1,481,603).
+
+  3.   ( log1p ) -- 2.2  price    RMSLE     np.log1p(price)  
+
+         .   log     expm1     .
+    4.  3  -- category_name  /  // 3  ( cat_dae/jung/so , 
+
+         cat_main/sub/sub2 ,  cat_dae/jung/so ,  cat_dae/jung/so ).  11,  114,  861~871 
+                  .     category_name  / 
+           ·    TF-IDF  .
+    5.   -- brand_name ( 63 ,  42.7%), category_name (6,327), item_description (6)  .
+        ··    'Other_Null'   " "   / .  
+          item_description         ,    
+         'Unknown'  (§4.2 ).        fillna('')  .
+
+  6.  ( name , item_description ) --   //   ()  word_tokenize 
+
+            .        5    .   
+          : (a) no/not/nor/never (··· without  5)      
+           , (b)      [rm]      rm    
+          rm   .    ,  4 [^a-z0-9\s] ( )   
+         [^a-z\s] ( )  --     §4.2 .
+    7. Train/Test   fit -- · train fit  test transform       5
+          (···      ,       
+          fit   train_test_split  ,   (9 2-stage ) train/valid/test
+        3-way   fold  fit ).
+
+4.2  /  
+
+(1)     -- .  brand_name  1,481,609  632,295( 42.7%) .  train 
+   item_description         ,   
+ 'Unknown'  .   " "    57%(850K)  84%(124) ,  Unknown   25
+ .
+        brand_name   /
+  / brand_name   .
+(2)    -- ·.  (· · )   name / item_description 
+     , new , size , no description yet , brand new , used , free   ·  
+   .  no description yet , description yet    /  item_description
+        ,  §4.1 ( no )     
+  .
+
+        name/description  ()
+  name/item_description   ().
+
+        item_description TF-IDF  ()
+item_description TF-IDF  20 ().
+(3) (  )     -- ·  . §4.1      
+( [^a-z\s] )   4  ( [^a-z0-9\s] ).          
+ Ridge A/B   .
+                      Ridge RMSLE  
+(17 )    [^a-z0-9\s]  0.48463       5,550 
+(17 )    [^a-z\s]     0.48787
+                                   ·  5,550  /
+( )                   0.45597      
+( )                   0.45892
+
+    "  (RMSLE  0.3~0.7%)  "   .  "4gb",
+"32gb", " 1X/3X"           ,  
+   ( )          .
+
+(4)     -- . category_name      /   4~5 (:
+Electronics/Computers & Tablets/iPad/Tablet/eBook Readers ).  split('/') ( 3 ) split('/', maxsplit=2)
+(  ) ,      4,385  1,481,612 0.30% . 
+         (: eBook Readers $75.8 vs eBook Access $69.7),  
+ split('/')  .
+
+4.3    -- " " vs "  ·"
+
+5       .         
+   ,    · ·         
+  ·. ·· , ·  .
+
+ .      3  description            TF-
+IDF(ngram 1-2)/-      ,  pickle   Ridge LightGBM   
+ (5.2).  A/B     (  , 4.2),     
+   .  name · brand_name · category_name   product_text     
+,   TF-IDF max_features (100k150k200k) min_df    (5.4).  
+        , " "      
+Ridge alpha      .      3  Other_Null 
+        CountVectorizer/TfidfVectorizer+LabelBinarizer     ,
+    Ridge( / ), LightGBM(3   ),    (5.5
+·7.2).      ,         .
+
+·.  hstack        -- -+  LabelEncoder+LGBM 
+ categorical+n-gram    RMSLE 0.492200.47363  (8.4),   · 
+            . Ridge alpha 11   
+(7.1), · ·        .      --
+category_name  ( split() vs split(maxsplit=2) )   (0.30%)     
+(4.2),       A/B (0.48463 vs 0.48787)    .    "  
+     "      .
+
+ ·   (  )   ( /)  .  "  
+    "         , · 
+   ·  .
+
+·  --  category_name   . "·"       
+
+  . category_name   "//" 3,     /   4~5
+   (: "Electronics/Computers & Tablets/iPad/Tablet/eBook Readers" ).
+  # [   ] category_name.split('/', 2)   
+  #
+  # split('/', 2) (maxsplit=2)    :
+  # cat_so = "iPad/Tablet/eBook Readers"
+  #   split('/') + zip(*...) ( )  3 :
+  # cat_so = "iPad"   ("Tablet/eBook Readers") 
+  # (zip   3   4~5   )
+
+  def split_cat(category_name):
+     try:
+        return category_name.split('/') #  :  3 
+     except:
+        return ['Other_Null', 'Other_Null', 'Other_Null']
+
+         (  ):
+
+             4,385,  1,481,612 0.30%
+         Other_Null ( )     6,314(0.43%) 
+                (: eBook Readers  $75.8 vs eBook Access  $69.7
+        --  $6   ~$100   )
+         name / item_description    "kindle" , "case"        , 
+              
+        : maxsplit=2        --  split('/')   
+
+  "  ·"       --    ,  
+   ··      "    "  
+.  4.2(4)   (0.30%)    .
+  --  hstack  categorical (    ).   " " 
+,  hstack   "   " .   
+( brand_name / cat_dae / cat_jung / cat_so ) -      LightGBM categorical_feature 
+   .
+
+  #  : OneHotEncoder  LabelEncoder  
+  # -> LGBM categorical_feature  -(4,808+11+114+871=5,804) 
+  #  4 
+  from sklearn.preprocessing import LabelEncoder
+
+    cat_label_encoders = {}
+    cat_label_df = pd.DataFrame(index=mercari_df.index)
+
+  for col in CAT_COLS:
+
+          le = LabelEncoder()
+          cat_label_df[col] = le.fit_transform(mercari_df[col])
+          cat_label_encoders[col] = le
+
+    X_cat_label = csr_matrix(cat_label_df.values.astype(float))
+
+-     "  "  4,808  ,     
+        .     n-gram(1,2)   
+, LightGBM RMSLE 0.49220  0.47363  3.8% (8.4).      , "·"
+      ,            
+--    " "       ·  .
+5. Feature Engineering
+
+5.1     
+
+     ·  .     .
+
+                                                                                                                         
+name 
+ item_description  -- (product_text )             CountVectorizer(        TfidfVectorizer(max  CountVectorizer(max       CountVectorizer(max
+                                                    93,451)               30,000, ngram 1-2)   20,000) / v2: ngram(1,2)  30,000, ngram 1-3)
+
+                   TfidfVectorizer(max 200,000,   TfidfVectorizer(max     TfidfVectorizer(max  TfidfVectorizer(max       TfidfVectorizer(max
+                   ngram 1-2, product_text        50,000, ngram 1-2)      50,000, ngram 1-2)   30,000,                   50,000, ngram 1-3)
+                   )                                                                           analyzer) / v2: 
+                                                                                               +  
+()
+                   , TF-IDF                       LabelBinarizer(sparse)  OneHotEncoder(       OneHotEncoder(            LabelBinarizer(sparse)
+                                                                                               unknown=ignore) / v2:
+                                                                          unknown=ignore)      LabelEncoder+LGBM
+                                                                                               native categorical
+
+                   fillna('')                     'Other_Null'            description          'Other_Null'              'Other_Null' 
+                                                                                                                         
+                                                                           'Unknown'
+
+                   product_text_len/word_count ,                          (6                   null_penalty (            
+                   description_len/word_count (4                          + /                  ), / ,
+                     , StandardScaler)                                     )                   has_brand ,
+                                                                                               brand_te / cat_so_te (
+                                                                                                , fold  )
+
+                     4 StandardScaler               (                      item_condition_id                               (
+                                                   )                       StandardScaler      StandardScaler             )
+
+   OneHotEncoder(·) LabelBinarizer(·) ,  CountVectorizer
+TfidfVectorizer   .  " name ( )    CountVectorizer,
+item_description ( )     TF-IDF"  , · name  TF-IDF/
+CountVectorizer   .   name / brand_name / category_name   product_text   
+        .
+
+ ··          ( 85,529,  55,807, 
+148,976 ).   (name+description)   90%  ,     
+       .
+
+5.2  --       
+
+ name/item_description , brand_name/category -        train fit 
+, 4.2      "  fit   "  .  
+ 3    ( description )     //  
+   ,      "       
+preprocess_new_data()       feature "    .   
+         predict_price(raw_df)   (9.1),   
+ " "   .
+
+             re.escape   ( \b ) 
+ alternation (: "Nike" "Nike Air"   ) --      
+     .  leakage  (train known   )  
+cat_main / cat_sub / cat_sub2 ( 3)  .
+
+OneHotEncoder(handle_unknown='ignore')       0 ,     
+restrict_to_known  'Unknown'        .
+
+           .        
+{'no', 'not', 'nor', 'never' 'without'}  never  without    ,   
+'neverwithout'        .   "  "  
+{'no', 'not', 'nor', 'never', 'without'}   --     QA   .
+  hstack  (category    shipping  name  description)  , Ridge  6 
+ (brand_name/category/item_condition_id/shipping/name/description)     (6.2 
+   ).
+
+5.3  --       
+
+    (,  ,  , ,  )     ,
+        --    ( [^a-z\s] )   "The pale
+pink is a 1X, and I also have a 3X"     1X / 3X     x       
+,   [^a-z0-9\s]    (     4.2 A/B  ).
+     -- name   26   CountVectorizer, item_description   146
+  TfidfVectorizer  (     , 5.1 ).     
+  "     "()  ,         --
+name (CountVectorizer)    0.01848%, item_description (TfidfVectorizer)    0.04885%,
+item_description   2.6  .  item_description  name   5  (146 vs 26)  
+     .  ··     /   (1,185,282,
+85,521) , (296,321, 85,521)  .
+  . cat_dae / cat_jung / cat_so / brand_name     LabelBinarizer(sparse_output=True) 
+  train fit_transform , test transform  ( : "    ").
+item_condition_id / shipping      csr_matrix()  .
+
+    lb_cat_dae = LabelBinarizer(sparse_output=True)
+    X_train_cat_dae = lb_cat_dae.fit_transform(X_train['cat_dae'])
+    X_test_cat_dae = lb_cat_dae.transform(X_test['cat_dae'])
+
+  # lb_cat_jung, lb_cat_so, lb_brand   
+
+   cat_dae (1,185,282×11), cat_jung (×114), cat_so (×861), brand_name (×4,533).    cat_so  
+ (861)     (871) 10   -- train  test   10 
+ , handle_unknown   LabelBinarizer      transform   0 . 
+brand_name  'Other_Null' , category_name  split_cat()  try/except  ['Other_Null']×3  ,
+item_description       'No description yet'    .
+·  . name_len / desc_len     ,  3.4     EDA
+      (hstack  )   -- 5.1  ""   .
+  . LabelBinarizer(sparse_output=True)        hstack 
+tocsr()    , gc.collect()  dtype        .
+
+  hstack (  cat_dae  cat_jung  cat_so  brand  name  description)  Ridge
+Lasso  0      , Lasso  (8.3)      .
+  ( split() vs split(maxsplit=2) )   4.3   .
+
+5.4  -- product_text/item_description  min_df·AND- 
+
+   name / brand_name / category_name   product_text , name / item_description  
+item_description    (4.1·5.1 ).    .
+  def make_product_text(df):
+
+          df['product_text'] = (
+                df['name'].fillna('') + ' ' +
+                df['brand_name'].fillna('') + ' ' +
+                df['category_name'].fillna('').str.replace('/', ' ', regex=False)
+
+          )
+          df['product_text'] = (
+
+        df['product_text'].apply(preprocess_text).apply(lambda x: ' '.join(x))
+
+          )
+
+     return df
+
+teamexcelsheet        -- (1)    ·   
+   , (2) brand_name   name       , (3) product_text 
+            .    "  
+( ) ", "     "    .
+     . brand_name  AND   1,933  and      
+,   brand_name  AND  brand_and     ( name  and  "pink and black"
+      ).
+
+    mercari_df['brand_name'] = (
+          mercari_df['brand_name']
+          .str.replace(r'\bAND\b', 'brand_and', regex=True)
+
+    )
+
+alpha=2.0  RMSLE 0.4343549  0.4343427  (   ).   "AND 
+"   ·          --  brand_name  
+ AND  Unknown (196,041)   99,396(2, PINK 55,325 ) . (product_text 
+1,933) (brand_name    99,396)        ,    
+            .
+TF-IDF min_df (   )   -- ( product_text / item_description  min_df=3 ) 0.434032
+ ,    5  0.435096 .  product_text  min_df  5  (0.435099)
+item_description  5  (0.434074)   , product_text   ( ·)
+item_description         . ·     4 
+StandardScaler .
+
+    mercari_df['product_text_len'] = mercari_df['product_text'].str.len()
+    mercari_df['product_text_word_count'] = mercari_df['product_text'].str.split().str.len()
+    mercari_df['description_len'] = mercari_df['item_description'].str.len()
+    mercari_df['description_word_count'] = mercari_df['item_description'].str.split().str.len()
+
+ hstack  product_text TF-IDF(200k)  item_description TF-IDF(200k)  ( item_condition_id , shipping ) 
+  (4, )  .
+
+5.5  --     / 4- 
+
+   .  name  item_description        .
+
+    cnt_vec = CountVectorizer()
+    X_name_train = cnt_vec.fit_transform(train_df['name'])
+    X_name_test = cnt_vec.transform(test_df['name'])
+
+    tfidf_descp = TfidfVectorizer(max_features=50000, ngram_range=(1, 2))
+    X_descp_train = tfidf_descp.fit_transform(train_df['item_description'])
+    X_descp_test = tfidf_descp.transform(test_df['item_description'])
+name  CountVectorizer()         (93,451)  ,
+item_description  max_features=50,000   . teamexcelsheet/_excel.pdf     "
+ CountVectorizer,   TfidfVectorizer(ngram_range=(1,2))        
+  "  ,    name   (Count)    item_description  
+ (TF-IDF)         .
+
+    . LabelBinarizer(sparse_output=True)  brand_name  item_condition_id  shipping 
+cat_dae  cat_jung  cat_so       train fit_transform /test transform . - 
+        148         
+.  brand_name  category_name  item_description  fillna(value='Other_Null')  .  
+category_name       3 split_cat()  try/except  ['Other_Null']×3    
+ ,  fillna       .
+
+  .    ··         -- 5.1 
+""  .
+
+   "  vs "    , train/test   4   ( /
+ × train/test)    hstack(: description  name  brand  item_condition_id  shipping  cat_dae 
+cat_jung  cat_so)      ( gc.collect() )  . hstack   
+(COO)  .tocsr()         .  Ridge·LightGBM· 
+ hstack        ,        
+ .
+
+5.6  --    (vocab)  
+
+   (v1v2 ). base  name  CountVectorizer(min_df=2, max_features=20000) ,
+item_description         analyzer=lambda x: x  
+TfidfVectorizer(min_df=2, max_features=30000)  . ( brand_name / cat_dae / cat_jung / cat_so ) 
+OneHotEncoder(handle_unknown='ignore')  , LabelBinarizer  brand_name   4,000  
+       ,     0  handle_unknown='ignore'  
+ OneHotEncoder   .
+
+ ( " " )   , -     LightGBM   
+ v2 .
+
+def ngram_analyzer(tokens, n_range=(1, 2)):
+   """   n_range  n-gram  
+   (analyzer  ngram_range     )"""
+
+grams = []                                    range(len(tokens)-n+1)]
+
+for n in range(n_range[0], n_range[1] + 1):
+  grams += [' '.join(tokens[i:i+n]) for i in
+
+return grams
+
+name_vec_v2 = CountVectorizer(ngram_range=(1, 2), min_df=2, max_features=20000)
+
+desc_vec_v2 = TfidfVectorizer(min_df=2, max_features=30000,
+
+                       analyzer=lambda x: ngram_analyzer(x, (1, 2)))
+
+le = LabelEncoder()
+
+cat_label_df[col] = le.fit_transform(mercari_df[col]) # brand_name/cat_dae/cat_jung/cat_so 
+X_cat_label = csr_matrix(cat_label_df.values.astype(float)) # 5,804 -   4
+
+ .   · train_id ·  ,  3  
+brand_name / category_name / item_description    fillna('Other_Null') .     
+ , 'Other_Null'   "   /  "   
+ .
+
+target encoding leakage-free .       brand_te / cat_so_te   .
+  def target_encode(train_col, train_y, full_col, k=10):
+
+          global_mean = train_y.mean()
+          stats = pd.DataFrame({'col': train_col.values, 'y': np.asarray(train_y)}) \
+
+                         .groupby('col')['y'].agg(['mean', 'count'])
+          smoothed = (stats['count']*stats['mean'] + k*global_mean) / (stats['count']+k)
+
+     return full_col.map(smoothed).fillna(global_mean).values
+
+  def build_new_features(train_idx):
+     """train_idx  brand_te/cat_so_te     """
+
+          y_arr = y_labels.to_numpy(); train_y = y_arr[train_idx]
+          brand_te = target_encode(mercari_df['brand_name'].iloc[train_idx], train_y, mercari_df['brand_name'])
+          cat_so_te = target_encode(mercari_df['cat_so'].iloc[train_idx], train_y, mercari_df['cat_so'])
+
+     return np.column_stack([base_features, brand_te, cat_so_te])
+
+  Stage 1( idx_train ) Stage 2( idx_trainvalid , 9.5 2  )   ,    train
+ target encoding  -- valid/test        . hstack 
+Ridge/FM(-+     ) LGBM(+n-gram     raw )
+    -- "     ,    " (9.5
+)      .
+
+    . gc.collect()  dtype     .  FM_FTRL  
+(5 )  X.dot() / X.multiply(X)  sparse   148     densify  ,
+      (9.5 ).
+
+  -- "() LightGBM".  v2  ,          
+: 1 category_name (//)· shipping · null_penalty  LGBM  1  , 2  
+( y_train - 1  )   name / item_description / brand_name / item_condition_id   LGBM    
+ .       -- "        . 
+ RMSLE 0.49735  Ridge(0.47067)    .  14 (LGBM 
+categorical + n-gram)  ."  "  "  ""      
+ ,         v2        .
+
+ 5.1  ·       .
+
+vocab   . max_features (name 20k/desc 30k)    (  200 ) 
+RMSLE   (0.47320  0.47293,  ).        . 
+  §5.1   TF-IDF   (100k150k200k      ,
+§9.3 )  .
+
+  . /  ,   ,  ·      
+ target encoding( k=10 , leakage ) . LGBM    0.47320  0.47022, Ridge  3
+   .    target encoding       .    
+   9 .
+
+6.    
+
+6.1    
+
+4~5        , 5   ( log1p(price) )   Ridge 
+  ,  LightGBM·Lasso·FM_FTRL  .   RMSLE(= log  RMSE)
+ .      7 .
+                                     / 
+  Ridge, Lasso, LightGBM
+                                           
+  Ridge, LightGBM, Ridge+LightGBM    (L1 vs L2)  
+  
+  Ridge, LightGBM, Ridge+LGBM         / , LightGBM 3 
+                                     ,    
+  Ridge, LightGBM
+                                     product_text/item_description   
+  Ridge, LightGBM(2  ),               alpha   
+  FM_FTRL(FTRL-proximal + FM 
+  numpy/scipy  )                     lgb.train + early stopping,  /
+                                       
+
+                                     Kaggle   FM_FTRL 
+                                     wordbatch      ;
+                                     Ridge·LightGBM·FM_FTRL 3  
+                                     
+
+6.2   --   
+
+LightGBM  (). gain    shipping , name__lularoe ( ), cat_sub_Shoes ,
+desc__authentic / desc__box ( ), item_condition_id ,  (·)     
+ .    (gain)    ,   ( shipping  0/1)  
+                  .
+
+LightGBM feature importance       -- split (      )
+gain (      ).  gain  , split     
+   gain         "  " " 
+"     .  15    shipping · item_condition_id   
+ 2~5      ·        . 
+                 , 
+ name__lularoe               
+ gain          .
+
+        LightGBM Feature Importance Top 15
+
+LightGBM gain     15().
+Ridge  ().  Ridge ( coef_ ) hstack    6  
+(brand_name/category/item_condition_id/shipping/name/description) ,   (|coef|)  1  
+(mean|coef|)  .
+                                |coef|                 |coef|
+description         50,000                  8,617.9                   0.172
+name                30,000                  5,964.2                   0.199
+brand_name                                    887.1                   0.196
+category             4,536                    155.7                   0.157
+shipping                991                   0.185                   0.185
+item_condition_id          1                  0.087                   0.087
+                           1
+
+        Ridge   
+
+6    (|coef|)   (mean|coef|)   ().  ()
+description/name ,  ()         .
+
+       description · name   ,  1    
+description (0.172)· name (0.199)· brand_name (0.196)  ,   shipping (0.185)    
+ .  item_condition_id (0.087)  ,  3.4   item_condition_id 
+log1p(price)   -0.00 6          --    (
+, Ridge )  (       )   .
+
+Ridge (). alpha=5.0       limbs , David Yurman , carat , tyme , 14k  
+··  ,      envelope , controller skin , brass metal , dust bag 
+ ·  .  Ridge         .
+14k (  ) +     , 4.2  "   "
+A/B     .
+
+        Ridge  
+
+alpha=5.0 Ridge  / ().
+
+LightGBM  (). item_condition_id , bundle ( ), Cell Phones & Smartphones , Other_Null ( ),
+lularoe          --   · 
+shipping / item_condition_id      ·       
+       . Other_Null (   )     , 
+3.2  "     " ( null_penalty )  LightGBM 
+  .
+        LGBM    25
+
+LightGBM    25().
+
+Ridge () --  .  product_text (name+brand_name+category_name )· item_description
+ TF-IDF  , Ridge         .   
+  .
+
+    coef_df = pd.DataFrame({
+          'feature': feature_names,
+          'coef': ridge.coef_
+
+    })
+
+  #      20
+
+    negative_features = coef_df.sort_values('coef', ascending=True).head(20)
+
+  #      20
+
+    positive_features = coef_df.sort_values('coef', ascending=False).head(20)
+
+      desc_14k (2.45), desc_10k (1.91), desc_128gb (1.85), desc_unlocked (1.80), desc_limbs (1.80),
+desc_64gb (1.63), desc_16gb (1.61), desc_32gb (1.56)  (14k/10k)  (128gb/64gb/32gb/16gb)  +
+    .      product_dust bag (-2.07), product_charger (-1.44),
+product_sticker (-1.44), desc_envelope (-1.20), desc_controller skin (-0.94)  ·  .
+
+  6.2        . , limbs  ·    Ridge  (+)
+   --   ,   ( product_text ,    ) 
+   . , envelope / controller skin       (-)   
+. ,   14k / 10k / 128gb  +     , 4.2(3) ·
+A/B   "   "         
+ .
+··    , shipping / item_condition_id    , lularoe / limbs   
+ · ,  14k / 128gb  +     · (: TF-IDF+-, 
+: CountVec/TfidfVec+LabelBinarizer, : product_text  TF-IDF)   .    
+          , 5(Feature Engineering) 
+ "    90% "   .   Ridge    3.4 
+  item_condition_id    (  )   ,    
+          .
+7.  
+
+7.1 Ridge alpha 
+
+  alpha   .  alpha  1~5  ( 3,  3,  5,  1,
+ 3~4),    · ( max_features , ngram )       
+  .
+
+    1~5    , [0.01, 1000]        . 
+ " 1~5     alpha      "       
+.
+
+    ( 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100, 300, 1000 )    -- Ridge
+   alpha      , 1, 2, 3, 4, 5     
+ (: 10  vs 100 )      .  3 ( ×1, ×3, ×10 )  
+   ,  (11)  0.01  1000  5       
+  .
+
+  # alpha   (  : ~    )
+
+    alphas = [0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100, 300, 1000]
+    alpha_results = []
+
+  for a in alphas:
+
+          ridge_a = Ridge(solver='lsqr', fit_intercept=False, alpha=a)
+          ridge_a.fit(X_train_a, y_train_a)
+          preds_a = ridge_a.predict(X_test_a)
+          score = rmsle(y_test_a, preds_a)
+          alpha_results.append((a, score))
+          print(f'alpha={a:>7}: RMSLE={score:.5f}')
+
+  #  alpha  + 
+  best_alpha, best_rmsle = min(alpha_results, key=lambda x: x[1])
+
+11    , (0.01·1000)  alpha=3   --  alpha=1000 RMSLE 0.52934
+ , 1~5        (  U  ).  "  1~5 
+ "      --       ,    
+        .
+
+   alpha      alpha RMSLE           alpha  RMSLE 
+
+                                   
+
+  3~4        0.4593( )             0.1(0.4685)  3(0.4593) 
+
+                                   4(0.4591,  )  5(0.4591)
+
+  2( )/1( )  0.4343(  validation)  0.1(0.4558)  0.5(0.4402) 
+
+                                   1(0.4358)  2(0.4343,  )
+
+                                    3(0.4351)  5(0.4377)
+
+  5          0.4560                1(0.4576)  5(0.4560, 5  ,
+                                    )
+
+  3          0.47067               alpha 0.011000 
+                                   0.47256(0.01)  0.47067(3, )
+                                    0.52934(1000) U
+
+  3          0.45447               1(0.45597)  3(0.45447, ) 
+                                   5(0.45468)
+        Ridge alpha ()
+: Ridge alpha  RMSLE. alpha    ,  (alpha=1000  0.52934)     
+    U .
+
+        Ridge alpha ()
+: Ridge alpha  , alpha=3 (RMSLE 0.45447).
+        Ridge alpha ()
+
+: alpha 0.1~5  validation RMSLE . alpha=2  (0.4343)       U,
+
+·     -- TF-IDF max_features  20    alpha     
+
+  .    ·    StandardScaler     alpha=1
+
+   (  ridgefixfeature(0.4331) ),     alpha   .
+
+ alpha  (   ) 9.2   .
+
+7.2 LightGBM 
+
+ ·       . · early stopping      
+ RMSLE   ,    (150)    Ridge   .
+
+                                             RMSLE        
+
+               200                           0.4507
+
+               150                           0.52045      Ridge(0.45597) 14.1%  
+
+               (FAST_LGBM_CHECK=True, early                --    
+
+               stop )                                     
+
+               OneHot+(v1), 200 0.49220                   Ridge(0.47067)  
+
+               200                           0.5104       Ridge(0.4560)·LGBM   
+
+                                                           ( )
+
+               1 , 1000, early stop 0.4422
+
+               30
+
+               LabelEncoder native categorical + 0.47363      Ridge 
+
+               n-gram(v2), 200
+
+               ()  2000   valid RMSE 0.45122              Ridge baseline(0.45892) 
+
+                                                          ,    
+
+               2 ,  3000, lr 0.05,   2300  valid     
+
+               leaves 127                    RMSE 0.4381  
+
+                  + , 1200 0.42881
+
+               (early stop)
+
+               3 ,  4000, lr 0.03,  0.42909               4 LGBM    
+
+               leaves 255 +                               RMSLE 
+
+               (reg_alpha/lambda)
+
+                , 2000( 0.42388                           1200   
+
+               )
+        LightGBM  ()
+ 2000   . train/valid RMSE     1300  Ridge baseline(0.45892) 
+ -- LightGBM          .
+7.1(Ridge alpha) 7.2(LightGBM)  , alpha    0.2~2.0%(  -2.0%)  
+LightGBM ·  -1.2%()~-4.8%()      --      
+ ( )        (8.4     ). ·
+    FM_FTRL   9(  )  .
+
+8.     
+
+            .     9( 
+)  .
+
+8.1      
+
+    (  price  RMSLE ,  ) , · ·   
+      RMSLE   .     () ,  
+      .
+   /                                                         /          baseline           
+                       RMSLE                                            
+
+1   Ridge+LightGBM(2000 0.41778 LGBM: +n-gram(v2)                      LGBM              5  
+
+                               / Ridge·FM_FTRL: -+ (target             v1(0.49220)  (8.4 )
+
+   )+FM_FTRL(60epoch)                                       encoding   15.1%
+
+    , leakage-                                              )+FM_FTRL
+
+   free 2-stage                                             +2
+
+                                                             
+
+2   LightGBM (3  0.4291        CountVec(name,               lr 0.03,    Ridge            Ridge+LGBM 
+
+    )                          )+TfidfVec(desc, ngram1-     num_leaves baseline(0.4932) (0.4401)
+
+                               2)+LabelBinarizer            255, L1/L2   13.0%            
+
+                                                            , 3
+
+                                                            
+
+3   Ridge(alpha=1.0)+ 0.43313 product_text/item_description max_features TF-IDF            
+
+   product_text                 TF-IDF(ngram1-2, 200k)      100k200k, 100k(0.438358)    
+
+                                                            ·  1.2%                       
+
+                                                            
+
+4   Ridge(alpha=5)     0.4560  LabelBinarizer(              alpha 15   alpha=1(0.4576)   Lasso(0.6082)·LGBM
+                               )+CountVec/TfidfVec(ngram1-              0.35%            (0.5104) 
+                               3)                                                          
+
+5   Ridge(alpha=3,  0.45447 TfidfVec(ngram1-                                             LightGBM 150
+                                                            +alpha     +alpha1(0.45892)   , 
+   )                           2)+OneHotEncoder             13          0.97%             
+
+          RMSLE 
+
+    RMSLE ( =   ,  ).  5  ( ) RMSLE .
+    Mercari · RMSLE    train/test  ,  (vocab ), 
+         1:1      . ""    
+   / ,      ·      
+.
+
+8.2    
+
+ (LightGBM 2000 + FM_FTRL 60epoch )    (0.41778)     
+       .
+    .        , LGBM +n-gram,
+Ridge/FM_FTRL -+     (9.5).
+      .  LGBM (0.42388)  (0.41778)  1.4%( 0.0061)  .
+  (   LGBM  0.4291    Ridge+LGBM  0.4401 ) 
+--   "     ",   "       
+  " ,      (8.3  ).
+
+ Ridge  0  . valid    (ridge=0, lgbm=0.65, fm=0.35) Ridge  0
+  ,  (alpha  , 7.1) Ridge LGBM  LGBM    Ridge 
+      -- Ridge () LGBM+FM_FTRL      
+  .  LGBM(   ) FM_FTRL(+2   ) 65:35  
+  .         , "   "  
+         .
+
+ leakage-free 2-stage  . Stage 1(trainvalid )  Stage 2(train+validtest    ) , RMSLE
+0.41778 ·  test      .   4  
+ "train fit" (4.1)     .
+
+     , 2 (0.4291)   2.6%( 0.0113), 5 (0.45447)   8.1% (8.1 
+).
+
+8.3    
+
+        .
+
+Ridge --     . 5  Ridge    RMSLE 0.43~0.47
+  (8.1 ). 6.1·7.1  8~15    ·-  , L2  
+ (·· )        .
+
+Lasso --     .  Lasso(alpha=0.001) RMSLE 0.6082 Ridge(0.4560)·LGBM(0.5104) 
+   .      ,  25 (train 20/test 5)    
+     .
+
+                 
+ L1  
+ alpha            new / nwt //n-gram   " "
+   ( )           , Lasso(L1) 83,486   152(0.2%)  
+ n-gram           0      . Ridge(L2)
+ LGBM(0.5104)     0         .
+
+                Ridge  w² , Lasso  \|w\|  
+                  alpha     . alpha=0.001 
+                L1  8      0  
+                .
+
+                n_iter=788 < max_iter=2000  ConvergenceWarning  ,
+                max_iter=10000   RMSLE 0.6131· 152  
+                 --  " "  L1     
+                .
+
+                "new" / "brand new" / "new with tags" / "nwt"    
+                n-gram  , L1      0
+                      . L2   
+                     .
+
+                LGBM alpha=0.001 Lasso    (
+                81,202  )     Lasso 
+                ,     Ridge   Ridge Lasso 
+                 .
+
+  Lasso(alpha=0.001) RMSLE(0.6131) Ridge(0.4950) "train   "(0.7514)  
+--        , "Lasso  alpha   ElasticNet 
+ ,   Ridge     "  .
+
+      .  (148  , 85,521)  +   
+ .
+                                          RMSLE                 + 
+Ridge(alpha=1.0)                          0.4576                                  94.7
+Ridge(alpha=2.0)                          0.4567                                  74.6
+Ridge(alpha=3.0)                          0.4563                                  64.0
+Ridge(alpha=4.0)                          0.4561                                  57.6
+Ridge(alpha=5.0, )                        0.4560                                  54.1
+Lasso(alpha=0.001)                        0.6082
+                                                                                 528.6
+
+alpha  Ridge     (94.754.1) ,    lsqr 
+       . Lasso (coordinate descent)  8     
+ Ridge  5~10       ,   Lasso "  " 
+   .
+
+LightGBM --  Ridge   . 7.2     ,      
+( 1200~2000,  3 4000)  0.42388, 0.4291  Ridge .   
+( 150, 0.52045)    ( 200 , 0.5104)  Ridge   . 
+LightGBM         Ridge   .
+
+      .  Ridge+LightGBM  (0.4401)  LightGBM 3 
+  (0.4291)  (9.4).     (Ridge 0.4593, LGBM   0.4507)  
+   , "     " "   "    .
+
+    .    -- LightGBM   (0.42388) ,   
+(FM_FTRL)   0.41778 (8.2).    , "     
+   ,            "     
+.
+
+8.4   Feature Engineering  
+
+        "         "  .  
+      / ,        .      
+   (hstack  , LightGBM +  ) -3.8%~-4.8%  ,    
+     (alpha , vocab  ) -0.06%~-2.0%  .  " 
+" "  "      .
+
+ ( ) RMSLE      .
+
+                          (RMSLE)                                    
+                      0.48787  0.48463                -0.00324              -0.7%
+                      0.49220  0.47363                -0.01857              -3.8%
+                      0.47320  0.47293                -0.00027
+hstack                0.47140  0.47067                -0.00073  -0.06%()
+                      0.47320  0.47022                -0.00298              -0.2%
+vocab  ()             0.4685  0.4593                   -0.0092              -0.6%
+                      0.4576  0.4560                   -0.0016              -2.0%
+Ridge alpha           0.45892  0.45597                -0.00295              -0.3%
+                      0.45597  0.45447                -0.00150              -0.6%
+ (·TE)                0.438358  0.434032                                    -0.3%
+                      0.434032  0.433132            -0.004326               -1.0%
+Ridge alpha           0.4507  0.42909                  -0.0009              -0.2%
+                                                                            -4.8%
+Ridge alpha           0.42881  0.42388                -0.02161
+                      0.42881  0.42114                                      -1.2%
+                      0.42114  0.41778                -0.00493              -1.8%
+                                                      -0.00767              -0.8%
+Ridge alpha                                           -0.00336
+
+TF-IDF vocab        
+
+·   
+
+LightGBM + 
+
+
+LightGBM   
+
+FM_FTRL   
+
++LGBM  
+           
+
+   RMSLE (baseline   ,  ).         
+.
+   ,      (hstack   -3.8%, LightGBM   -4.8%) 
+ (alpha   -0.2~-2.0%, vocab  -1.0% )   .  8.5  
+  .
+
+8.5    
+
+    Mercari       .
+
+    1.    Ridge  . (0.47067 vs LGBM  0.49220), (0.45447 vs LGBM
+        0.52045), (0.4560 vs Lasso 0.6082/LGBM 0.5104) -- 5  4 Ridge   LightGBM (8.3).
+
+    2.          .  Lasso (83,486  152 , 8.3)
+         vocab (     , 8.4)    .
+
+    3.   ··     . (0.458920.45597) (0.487870.48463)  
+              (8.4).
+
+    4. TF-IDF vocabulary    . (100k150k200k,  0.002570.00176 ) (vocab
+           0.473200.47293  )       (8.4).
+
+    5. LightGBM        . (12002000 ) (3
+        , 4000)    Ridge , (150) ( )  
+        (8.3·8.4).
+
+    6.        ,      . ( 
+        LGBM+FM_FTRL, 8.2) , (  Ridge+LGBM , 9.4)  LGBM   (8.3).
+
+    7.         .   RMSLE (Vintage &
+        Collectibles·Electronics  RMSLE , Women  0.4232, 9.2)  - (  
+          , 9.3)  .
+
+9.   
+
+8     ,      8       
+   .
+
+9.1  --    alpha   Ridge 
+
+ name/description TF-IDF(ngram 1~2), · -   85,529  .  
+       A/B ,    RMSLE 0.458920.45597 (4.2 
+ ).
+          vs 
+·         RMSLE 0.00295 .
+alpha 1~5  alpha=3 (RMSLE 0.45447) . LightGBM 150  0.52045  Ridge 
+ ,   2000     0.45122    .  
+                  
+ .
+
+9.2  -- Ridge/Lasso/LGBM 3   
+
+ · LabelBinarizer , name/description CountVectorizer/TfidfVectorizer(ngram 1~3)  85,521
+   Ridge·Lasso·LGBM   .
+
+        Ridge alpha    
+Ridge alpha=5.0 RMSLE 0.4560 , Lasso(0.6082) LGBM(0.5104)  .
+Ridge alpha=5 RMSLE 0.4560   , Lasso 83,486   152(0.2%)   0 
+     .       RMSLE  Women
+     (0.4232) --          .
+
+9.3  -- product_text  TF-IDF  
+
+( ridgefixfeature(0.4331) ) name·brand_name·category_name  product_text   TF-IDF(ngram
+1~2)  -- ·       .
+        Ridge  vs 
+        .
+TF-IDF max_features  100k200k  RMSLE 0.4383580.434032   , ·   
+  0.43313 .   n-gram RMSLE 0.898    , LGBM 4000 
+ early stopping    Ridge   --       
+.
+
+9.4  --     LightGBM
+
+ name CountVectorizer(), item_description TfidfVectorizer(max 50,000, ngram 1~2)   ·
+ LabelBinarizer  . Ridge(0.4593)   LightGBM(0.4507)   (0.45:0.55) RMSLE
+0.4401  , LightGBM    .
+
+         RMSLE    
+3   LightGBM  (0.4291)  (0.4401) .
+learning rate 0.150.050.03  num_leaves L1/L2    RMSLE 0.44220.43530.4291
+ . 3    LightGBM  (0.4401) , "    " " 
+  "     .
+
+9.5  -- FM_FTRL   leakage-free 2-stage 
+
+ hstack  LGBM  categorical+n-gram  RMSLE 0.492200.47363  ,  (5.6)
+.   . ,   wordbatch(FM_FTRL)  FTRL-proximal+FM   .
+        FM_FTRL   -- epoch valid RMSLE
+
+60epoch  valid RMSLE 0.580170.44840  .
+, test set     2 leakage-free         (Ridge/FM_FTRL:
+-+, LGBM: +n-gram) LGBM(0.42881) (ridge=0, lgbm=0.65, fm=0.35) RMSLE 0.42114, LGBM
+2000    RMSLE 0.41778  -- baseline  15.1%     .
+
+10.   
+
+10.1  
+
+    ··    ,       -- 
+  8.5(   ) ··     .
+  (data leakage )      8    .  
+train / fit   ,     test set      
+ 2(trainvalid , train+validtest )  (9.5).  "   " "  
+  "   ,    "       
+"     .
+,            "  (  )
+         ,        " 
+.
+
+10.2    
+
+        ,         
+  .
+.          .  LGBM   
+          .        ,
+      --       (character n-gram) TF-IDF  
+   (RMSLE 0.898) .       .     
+  ,  name·brand·category  product_text    item_description  
+    .         max_features min_df   
+  ,           (  +  ) 
+  .            .  
+,   TF-IDF          --       
+   .
+.          .      
+,       ,           
+ .          --      , 
+         .        
+         .  item_description  (name)
+          ,     
+           .
+
+.               
+.  CountVectorizer,   TfidfVectorizer(ngram 1~2)       
+   .  140      , train/test    
+           fit/transform  .      
+         .      
+Ridge(solver=`lsqr')     , LightGBM   .   · ,
+L1/L2            ,   3  
+  LightGBM     Ridge+LightGBM (0.4401)   RMSLE(0.4291) . 
+                
+.
+
+.     "  " "   "  . category_name   
+,               --  
+       ,   RMSLE   0.7% .    
+      . 8         Ridge 
+ ,  Lasso     99%  0    . LGBM  
+Ridge  .   RMSLE "log   RMSE"      
+--   log1p    log      ,       
+.          ,      
+  .              .
+
+.       ,  feature vector     
+ . "Garbage in, garbage out" --     feature      
+   .  LGBM  sparse (0.49220) native categorical + n-gram(0.47363)  
+    ,         X_features    Ridge
+LGBM       . Ridge  apple·iphone·128gb    
+   ,   "Apple×iPhone"        LightGBM( ) 
+    . FM_FTRL   (Wordbatch, Anttip)    ,
+validation set      LGBM RMSLE 0.41778   ,     
+   feature            
+.
+
